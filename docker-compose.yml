@@ -1,0 +1,67 @@
+version: "3.8" # Defines the Compose file format version
+
+# The services key defines the different containers (services) that make up your application.
+services:
+  # PostgreSQL Database Service
+  postgres:
+    image: postgres:17-alpine # PostgreSQL version 17 (latest) based on Alpine Linux (small, fast image).
+    container_name: postgres_db # docker logs postgres_db # Useful when running commands like
+    restart: always # Automatically restarts the container if it stops or Docker restarts
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: test
+    ports:
+      - "5432:5432"
+    volumes:
+      # Mounts a named volume (postgres_data) to store PostgreSQL data files
+      # Ensures your database data persists even if the container is removed or rebuilt
+      # Persist database data
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d test"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Node.js Application Service
+  app:
+    build:
+      context: . # look for files in the current folder
+      dockerfile: Dockerfile # use this file to build the app image
+    container_name: nodejs_app
+    restart: always # Ensures the Node.js app restarts automatically if it crashes or Docker restarts
+    ports:
+      - "3003:3003" # Exposes port 3003 from the container to your local host machine.
+    environment:
+      # Database connection environment variables
+      PORT: 3003
+      DB_HOST: postgres_db
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: test
+      NODE_ENV: development
+    volumes:
+      # Mounts directories between your local machine and the container
+      # syncs your local code folder (src) into the container for live editing.
+      # syncs your TypeScript config.
+      # prevents overwriting of container’s installed dependencies by your local folder.
+      # Mount source code for hot-reloading
+      - ./src:/app/src
+      - ./tsconfig.json:/app/tsconfig.json
+      # Prevent node_modules from being overwritten
+      - /app/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Ensures that the app service waits until the postgres service passes its healthcheck.
+    # Prevents your Node.js app from starting before the DB is available
+    command: npm run dev
+    # Specifies the command to run inside the container after it starts.
+
+# Named volume for persistent database storage
+# Declares a named volume (postgres_data) at the bottom of the file..
+# Docker uses this to persist PostgreSQL data even after container rebuilds.
+volumes:
+  postgres_data:

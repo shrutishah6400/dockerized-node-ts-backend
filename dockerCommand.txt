@@ -1,0 +1,38 @@
+# View all logs
+docker-compose logs
+
+# View specific service logs
+docker-compose logs app
+docker-compose logs postgres
+
+# Follow logs in real-time
+docker-compose logs -f
+
+.......................................................
+# Stop containers (keeps data)
+docker-compose down
+
+# Stop and remove all data
+docker-compose down -v
+
+..........................................................
+
+# List running containers
+docker ps
+
+# Execute command in running container
+docker exec -it nodejs_app sh
+
+# Access PostgreSQL directly
+docker exec -it postgres_db psql -U myuser -d mydatabase
+
+# Rebuild without cache
+docker-compose build --no-cache
+
+# Remove all containers and volumes
+docker-compose down -v
+
+
+.......................................................
+# start docker
+docker-compose up -d --build
